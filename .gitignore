@@ -14,8 +14,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/
@@ -153,9 +151,7 @@ activemq-data/
 .env
 .envrc
 .venv
-env/
 venv/
-ENV/
 env.bak/
 venv.bak/
 
@@ -244,10 +240,6 @@ desktop.ini
 $RECYCLE.BIN/
 # ---- Gatecast additions ----
 
-# macOS / Windows
-.DS_Store
-Thumbs.db
-
 # Editors
 .vscode/*
 !.vscode/extensions.json
@@ -255,16 +247,11 @@ Thumbs.db
 
 # Go (engine/)
 engine/bin/
-*.exe
-*.test
-*.out
 go.work.sum
 
 # Node / React (platform/)
-node_modules/
 platform/**/dist/
 platform/**/build/
-npm-debug.log*
 .vite/
 
 # Data and models (ml/, physics/): too big for Git, download locally instead
