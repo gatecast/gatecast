@@ -52,14 +52,6 @@ type Aircraft struct {
 }
 
 // required for the API response
-type Flightroute struct {
-	Callsign      string  `json:"callsign"`
-	Callsign_icao string  `json:"callsign_icao"`
-	Callsign_iata string  `json:"callsign_iata"`
-	Airline       Airline `json:"airline"`
-}
-
-// required for the API response
 type Airline struct {
 	Name        string `json:"name"`
 	Icao        string `json:"icao"`
@@ -82,11 +74,23 @@ type Airport struct {
 	Name             string  `json:"name"`
 }
 
-// Type returned by API
-type ADSBDBResponse struct {
+type Flightroute struct {
+	Callsign      string  `json:"callsign"`
+	Callsign_icao string  `json:"callsign_icao"`
+	Callsign_iata string  `json:"callsign_iata"`
+	Airline       Airline `json:"airline"`
+	Origin        Airport `json:"origin"`
+	Midpoint      Airport `json:"midpoint"`
+	Destination   Airport `json:"destination"`
+}
+
+// wrapper for API response
+type Response struct {
 	Aircraft    Aircraft    `json:"aircraft"`
 	Flightroute Flightroute `json:"flightroute"`
-	Origin      Airport     `json:"origin"`
-	Midpoint    Airport     `json:"midpoint"`
-	Destination Airport     `json:"destination"`
+}
+
+// Type returned by API
+type ADSBDBResponse struct {
+	Response `json:"response"`
 }

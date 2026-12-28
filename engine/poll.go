@@ -159,7 +159,7 @@ func parseStates(body []byte) ([]FlightState, error) {
 }
 
 func GetFlight(states []FlightState) []Flight {
-	var flight []Flight
+	flight := make([]Flight, 0)
 
 	for i := range states {
 		flightStates := &states[i]
@@ -181,6 +181,13 @@ func GetFlight(states []FlightState) []Flight {
 			continue
 		}
 
+		if resp.StatusCode != http.StatusOK {
+			log.Printf("ADSBDB error for %s: %s\n",
+				flightStates.Callsign, resp.Status)
+			resp.Body.Close()
+			continue
+		}
+
 		body, err := io.ReadAll(resp.Body)
 		resp.Body.Close()
 
@@ -197,26 +204,23 @@ func GetFlight(states []FlightState) []Flight {
 		}
 
 		flightStates.Registration = data.Aircraft.Registration
-		flightStates.Origin = data.Origin.Iata_code
-		flightStates.Destination = data.Destination.Iata_code
+		flightStates.Origin = data.Response.Flightroute.Origin.Iata_code
+		flightStates.Destination = data.Response.Flightroute.Destination.Iata_code
 		flightStates.FlightNumber = data.Flightroute.Callsign
 
-		flight = append(flight, Flight{
-			FlightNumber:              flightStates.FlightNumber,
-			Date:                      "",
-			Origin:                    data.Origin.Iata_code,
-			Destination:               data.Destination.Iata_code,
-			ScheduledDeparture:        "",
-			ScheduledArrival:          "",
-			AirlineEstimatedDeparture: "",
-			AirlineEstimatedArrival:   "",
-			ActualDeparture:           "",
-			ActualArrival:             "",
-			Registration:              data.Aircraft.Registration,
-			InboundFlightNumber:       "",
-			Status:                    "",
-		})
+		f := Flight{
+			FlightNumber: flightStates.FlightNumber,
+			Origin:       data.Response.Flightroute.Origin.Iata_code,
+			Destination:  data.Response.Flightroute.Destination.Iata_code,
+			Registration: data.Aircraft.Registration,
+		}
+
+		flight = append(flight, f)
+
+		log.Printf("Added flight: %s (%s -> %s)\n",
+			f.FlightNumber, f.Origin, f.Destination)
 	}
 
+	log.Printf("Successfully retrieved %d flight routes\n", len(flight))
 	return flight
 }
