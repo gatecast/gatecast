@@ -7,7 +7,7 @@ import (
 )
 
 // writes states to incomingJsons (from poll.go) (the jsons are incomplete so we will complete them and then send them to outgoingJsons for you guys to use [i think])
-func WriteStates(states []FlightState) {
+func WriteStates(states []FlightState, flights []Flight) {
 
 	if err := os.MkdirAll("incomingJsons", 0755); err != nil {
 		log.Println("Failed to create directory:", err)
