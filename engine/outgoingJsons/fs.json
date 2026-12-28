@@ -1,0 +1,17 @@
+{
+  "icao24": "a1b2c3",
+  "callsign": "UAL1423",
+  "flight_number": "UA1423",
+  "registration": "N12345",
+  "lat": 41.41,
+  "lon": -81.85,
+  "altitude_m": 3810,
+  "ground_speed_mps": 159.5,
+  "heading_deg": 274,
+  "vertical_rate_mps": -6.1,
+  "on_ground": false,
+  "origin": "ORD",
+  "destination": "CLE",
+  "updated_at": "2026-12-20T18:32:01Z",
+  "source": "opensky"
+}
