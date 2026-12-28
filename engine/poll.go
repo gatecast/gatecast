@@ -72,8 +72,10 @@ func tick(client *http.Client, ticker *time.Ticker, done chan bool) {
 }
 
 func api(client *http.Client) {
+	// build url with box around ohio
+	url := APIURL + "?lamin=37.5&lamax=42.0&lomin=-85.0&lomax=-80.5"
 
-	response, err := client.Get(APIURL)
+	response, err := client.Get(url)
 	if err != nil {
 		log.Println("API request error: ", err)
 		return
@@ -94,7 +96,10 @@ func api(client *http.Client) {
 		return
 	}
 	fmt.Printf("Parsed %v live aircraft states\n", len(states))
-	WriteStates(states)
+
+	var flight = GetFlight(states)
+
+	WriteStates(states, flight)
 }
 
 func parseStates(body []byte) ([]FlightState, error) {
@@ -151,4 +156,67 @@ func parseStates(body []byte) ([]FlightState, error) {
 	}
 
 	return states, nil
+}
+
+func GetFlight(states []FlightState) []Flight {
+	var flight []Flight
+
+	for i := range states {
+		flightStates := &states[i]
+
+		// skip if no callsign
+		if flightStates.Callsign == "" {
+			continue
+		}
+
+		url := fmt.Sprintf(
+			"https://api.adsbdb.com/v0/aircraft/%s?callsign=%s",
+			flightStates.ICAO24,
+			flightStates.Callsign,
+		)
+
+		resp, err := http.Get(url)
+		if err != nil {
+			log.Println("Request error: ", err)
+			continue
+		}
+
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+
+		if err != nil {
+			log.Println("Read error: ", err)
+			continue
+		}
+
+		var data ADSBDBResponse
+
+		if err := json.Unmarshal(body, &data); err != nil {
+			log.Println("JSON error: ", err)
+			continue
+		}
+
+		flightStates.Registration = data.Aircraft.Registration
+		flightStates.Origin = data.Origin.Iata_code
+		flightStates.Destination = data.Destination.Iata_code
+		flightStates.FlightNumber = data.Flightroute.Callsign
+
+		flight = append(flight, Flight{
+			FlightNumber:              flightStates.FlightNumber,
+			Date:                      "",
+			Origin:                    data.Origin.Iata_code,
+			Destination:               data.Destination.Iata_code,
+			ScheduledDeparture:        "",
+			ScheduledArrival:          "",
+			AirlineEstimatedDeparture: "",
+			AirlineEstimatedArrival:   "",
+			ActualDeparture:           "",
+			ActualArrival:             "",
+			Registration:              data.Aircraft.Registration,
+			InboundFlightNumber:       "",
+			Status:                    "",
+		})
+	}
+
+	return flight
 }

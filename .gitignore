@@ -264,3 +264,9 @@ ml/notebooks/.ipynb_checkpoints/
 
 # Local Postgres / Docker volumes
 pgdata/
+
+
+# jsons 
+incomingJsons/
+outgoingJsons/
+
