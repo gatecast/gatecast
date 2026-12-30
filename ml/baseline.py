@@ -1,4 +1,4 @@
-# Oct 2026 test MAE: median 16.2, mean 24.2
+# Oct 2026 test MAE: median 16.2, hour 16.3, route+hour 17.2, mean 24.5
 
 import pandas as pd
 
@@ -34,3 +34,16 @@ def mae(actual, predicted):
 
 print("MAE using mean:", mae(test["DEP_DELAY"], mean_guess))
 print("MAE using median:", mae(test["DEP_DELAY"], median_guess))
+
+keys = ["HOUR"]
+table = train.groupby(keys)["DEP_DELAY"].median().reset_index(name="PRED")
+print(table.head())
+
+print("groups:", len(table))
+
+test = test.merge(table, on=keys, how="left")
+print("test rows:", len(test))
+print("no match:", test["PRED"].isna().sum())
+
+test["PRED"] = test["PRED"].fillna(median_guess)
+print("MAE using hour:", mae(test["DEP_DELAY"], test["PRED"]))
