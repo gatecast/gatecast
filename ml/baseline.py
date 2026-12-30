@@ -1,6 +1,7 @@
 # Oct 2026 test MAE: median 16.2, hour 16.3, route+hour 17.3, mean 24.5
 # Late 15+ min in Oct: risky hours 25.5%, safe hours 11.4%
 # Oct, late 15+ min: 74.1% if plane's previous flight was late, 11.7% if not
+# Previous flight signal catches 53.3% of late flights (of those with a previous flight)
 import pandas as pd
 
 files = ["data/2026-8.csv", "data/2026-9.csv", "data/2026-10.csv"]
@@ -74,3 +75,7 @@ prev_ok = has_prev[has_prev["PREV_ARR_DELAY"] < 15]
 print("has a previous flight:", len(has_prev), "of", len(test))
 print("prev late, actually late:", prev_late["LATE"].mean())
 print("prev on time, actually late:", prev_ok["LATE"].mean())
+
+caught = prev_late["LATE"].sum()
+all_late = has_prev["LATE"].sum()
+print("late flights caught:", round(caught / all_late * 100, 1), "%")
