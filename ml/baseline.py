@@ -1,5 +1,5 @@
-# Oct 2026 test MAE: median 16.2, hour 16.3, route+hour 17.2, mean 24.5
-
+# Oct 2026 test MAE: median 16.2, hour 16.3, route+hour 17.3, mean 24.5
+# Late 15+ min in Oct: risky hours 25.5%, safe hours 11.4%
 import pandas as pd
 
 files = ["data/2026-8.csv", "data/2026-9.csv", "data/2026-10.csv"]
@@ -47,3 +47,18 @@ print("no match:", test["PRED"].isna().sum())
 
 test["PRED"] = test["PRED"].fillna(median_guess)
 print("MAE using hour:", mae(test["DEP_DELAY"], test["PRED"]))
+
+train["LATE"] = train["DEP_DELAY"] >= 15
+test["LATE"] = test["DEP_DELAY"] >= 15
+print("late in train:", train["LATE"].mean())
+print("late in test:", test["LATE"].mean())
+
+late_table = train.groupby("HOUR")["LATE"].mean().reset_index(name="LATE_CHANCE")
+print(late_table)
+test = test.merge(late_table, on="HOUR", how="left")
+
+cutoff = test["LATE_CHANCE"].median()
+risky = test[test["LATE_CHANCE"] > cutoff]
+safe = test[test["LATE_CHANCE"] <= cutoff]
+print("risky hours, actually late:", risky["LATE"].mean())
+print("safe hours, actually late:", safe["LATE"].mean())
