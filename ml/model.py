@@ -59,3 +59,19 @@ examples = pd.DataFrame({
 })
 chances = model.predict_proba(examples[features])[:, 1]
 print("chance of leaving late:", chances)
+
+test["CHANCE"] = model.predict_proba(test[features])[:, 1]
+
+rule_warned = test[test["PREV_ARR_DELAY"] >= 15]
+n = len(rule_warned)
+print("warnings each:", n)
+
+model_warned = test.nlargest(len(rule_warned), "CHANCE")
+
+def score(name, warned):
+    caught = warned["LATE"].sum() / test["LATE"].sum()
+    right = warned["LATE"].mean()
+    print(name, "caught:", round(caught * 100, 1), "% right:", round(right * 100, 1), "%")
+
+score("rule", rule_warned)
+score("model", model_warned)
