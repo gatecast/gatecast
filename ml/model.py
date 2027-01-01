@@ -32,10 +32,10 @@ df["HOUR"] = df["CRS_DEP_TIME"] // 100
 df["FL_DATE"] = pd.to_datetime(df["FL_DATE"])
 df["MONTH"] = df["FL_DATE"].dt.month
 
-# Learn from Aug + Sep and test on Oct, so the scores come from flights
+# Learn from Aug and test on Sep, so the scores come from flights
 # the baseline has never seen
-train = df[df["MONTH"] < 10].copy()
-test = df[df["MONTH"] == 10].copy()
+train = df[df["MONTH"] == 8].copy()
+test = df[df["MONTH"] == 9].copy()
 print("train:", len(train), "test:", len(test))
 
 for part in [train, test]:
@@ -43,11 +43,12 @@ for part in [train, test]:
 
     part["HAS_PREV"] = part["PREV_ARR_DELAY"].notna().astype(int)
     part["PREV_ARR_DELAY"] = part["PREV_ARR_DELAY"].fillna(0)
+    part["PREV_LATE"] = (part["PREV_ARR_DELAY"] >= 15).astype(int)
 
 print(train[["HOUR", "PREV_ARR_DELAY", "HAS_PREV", "LATE"]].head(10))
 print("late in train:", train["LATE"].mean())
 
-features = ["HOUR", "HAS_PREV", "PREV_ARR_DELAY"]
+features = ["HOUR", "HAS_PREV", "PREV_ARR_DELAY", "PREV_LATE"]
 
 model = LogisticRegression(max_iter=1000)
 model.fit(train[features], train["LATE"])
@@ -56,6 +57,7 @@ examples = pd.DataFrame({
     "HOUR": [18, 18],
     "PREV_ARR_DELAY": [0, 60],
     "HAS_PREV": [1, 1],
+    "PREV_LATE": [0, 1],
 })
 chances = model.predict_proba(examples[features])[:, 1]
 print("chance of leaving late:", chances)
@@ -75,3 +77,19 @@ def score(name, warned):
 
 score("rule", rule_warned)
 score("model", model_warned)
+
+# flights only one of them warned about
+rule_only = rule_warned[~rule_warned.index.isin(model_warned.index)]
+model_only = model_warned[~model_warned.index.isin(rule_warned.index)]
+
+def describe(name, flights):
+    print(name, "flights:", len(flights))
+    print("  actually late:", round(flights["LATE"].mean() * 100, 1), "%")
+    print("  typical hour:", flights["HOUR"].median())
+    print("  typical previous delay:", flights["PREV_ARR_DELAY"].median())
+
+describe("rule only", rule_only)
+describe("model only", model_only)
+
+for k in [500, 1000, 2134, 4000]:
+    score(f"top {k}", test.nlargest(k, "CHANCE"))
