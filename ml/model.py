@@ -1,0 +1,61 @@
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+
+# Load three months of BTS on-time data (one CSV per month)
+files = ["data/2026-8.csv", "data/2026-9.csv", "data/2026-10.csv"]
+df = pd.concat([pd.read_csv(f) for f in files], ignore_index = True)
+print("all flights:", df.shape)
+
+df["FL_DATE"] = pd.to_datetime(df["FL_DATE"], format="%m/%d/%Y %I:%M:%S %p")
+print(df.columns.tolist())
+# Put each plane's flights in order, then use shift(1) to copy the arrival delay of
+# its previous flight that day. This runs before the Ohio filter because the
+# previous flight is often between two airports outside Ohio.
+df = df[df["CANCELLED"] == 0]
+df = df.sort_values(["TAIL_NUM", "FL_DATE", "CRS_DEP_TIME"])
+df["PREV_ARR_DELAY"] = df.groupby(["TAIL_NUM", "FL_DATE"])["ARR_DELAY"].shift(1)
+# Keep only flights that leave from or arrive at Columbus (CMH) or Cleveland (CLE)
+airports = ["CMH", "CLE"]
+from_ohio = df["ORIGIN"].isin(airports)
+to_ohio = df["DEST"].isin(airports)
+df = df[from_ohio | to_ohio]
+print("Ohio flights:", df.shape)
+
+# Drop flights with no delay recorded (for example, diverted flights)
+df = df[df["CANCELLED"] == 0]
+df = df.dropna(subset=["DEP_DELAY", "ARR_DELAY"])
+print("after cleaning", df.shape)
+
+# CRS_DEP_TIME is the scheduled departure as HHMM, so 1430 // 100 gives hour 14
+df["HOUR"] = df["CRS_DEP_TIME"] // 100
+
+df["FL_DATE"] = pd.to_datetime(df["FL_DATE"])
+df["MONTH"] = df["FL_DATE"].dt.month
+
+# Learn from Aug + Sep and test on Oct, so the scores come from flights
+# the baseline has never seen
+train = df[df["MONTH"] < 10].copy()
+test = df[df["MONTH"] == 10].copy()
+print("train:", len(train), "test:", len(test))
+
+for part in [train, test]:
+    part["LATE"] = part["DEP_DELAY"] >= 15
+
+    part["HAS_PREV"] = part["PREV_ARR_DELAY"].notna().astype(int)
+    part["PREV_ARR_DELAY"] = part["PREV_ARR_DELAY"].fillna(0)
+
+print(train[["HOUR", "PREV_ARR_DELAY", "HAS_PREV", "LATE"]].head(10))
+print("late in train:", train["LATE"].mean())
+
+features = ["HOUR", "HAS_PREV", "PREV_ARR_DELAY"]
+
+model = LogisticRegression(max_iter=1000)
+model.fit(train[features], train["LATE"])
+
+examples = pd.DataFrame({
+    "HOUR": [18, 18],
+    "PREV_ARR_DELAY": [0, 60],
+    "HAS_PREV": [1, 1],
+})
+chances = model.predict_proba(examples[features])[:, 1]
+print("chance of leaving late:", chances)
