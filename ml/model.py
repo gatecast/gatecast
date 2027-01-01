@@ -1,5 +1,4 @@
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import HistGradientBoostingClassifier
 
 # Load three months of BTS on-time data (one CSV per month)
@@ -62,7 +61,6 @@ features = ["HOUR", "HAS_PREV", "PREV_ARR_DELAY", "PREV_LATE", "AIRLINE"]
 # Logistic regression couldn't, and it lost to the rule.
 model = HistGradientBoostingClassifier(random_state=0, categorical_features="from_dtype")
 
-# Give the model the same number of warnings as the rule, so the comparison is fair
 model.fit(train[features], train["LATE"])
 
 test["CHANCE"] = model.predict_proba(test[features])[:, 1]
@@ -71,6 +69,7 @@ rule_warned = test[test["PREV_ARR_DELAY"] >= 15]
 n = len(rule_warned)
 print("warnings each:", n)
 
+# Give the model the same number of warnings as the rule, so the comparison is fair
 model_warned = test.nlargest(len(rule_warned), "CHANCE")
 
 # caught = share of all late flights we warned about (recall)
