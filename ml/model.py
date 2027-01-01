@@ -34,10 +34,9 @@ df["AIRLINE"] = df["OP_UNIQUE_CARRIER"].astype("category")
 df["FL_DATE"] = pd.to_datetime(df["FL_DATE"])
 df["MONTH"] = df["FL_DATE"].dt.month
 
-# Learn from Aug and test on Sep, so the scores come from flights
-# the baseline has never seen
-train = df[df["MONTH"] == 8].copy()
-test = df[df["MONTH"] == 9].copy()
+# Learn from Aug + Sep, test on Oct. Clues and model were chosen using Aug and Sep only.
+train = df[df["MONTH"] < 10].copy()
+test = df[df["MONTH"] == 10].copy()
 print("train:", len(train), "test:", len(test))
 
 for part in [train, test]:
@@ -85,6 +84,6 @@ def describe(name, flights):
 describe("rule only", rule_only)
 describe("model only", model_only)
 
-for k in [500, 1000, 2134, 4000]:
+for k in [500, 1000, n, 4000]:
     score(f"top {k}", test.nlargest(k, "CHANCE"))
     score(f" sorted{k}", test.nlargest(k, "PREV_ARR_DELAY"))
