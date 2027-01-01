@@ -29,6 +29,7 @@ print("after cleaning", df.shape)
 
 # CRS_DEP_TIME is the scheduled departure as HHMM, so 1430 // 100 gives hour 14
 df["HOUR"] = df["CRS_DEP_TIME"] // 100
+# Airline code as a category, so the model can treat each airline as its own group
 df["AIRLINE"] = df["OP_UNIQUE_CARRIER"].astype("category")
 
 df["FL_DATE"] = pd.to_datetime(df["FL_DATE"])
@@ -40,10 +41,15 @@ test = df[df["MONTH"] == 10].copy()
 print("train:", len(train), "test:", len(test))
 
 for part in [train, test]:
+    # Late means the flight left 15 or more minutes after its scheduled time
     part["LATE"] = part["DEP_DELAY"] >= 15
 
+    # 1 if the plane already flew that day. Without this, filling blanks with 0 would
+    # make "no previous flight" look the same as "previous flight landed on time"
     part["HAS_PREV"] = part["PREV_ARR_DELAY"].notna().astype(int)
     part["PREV_ARR_DELAY"] = part["PREV_ARR_DELAY"].fillna(0)
+
+    # 1 if the previous flight landed 15+ minutes late (same cutoff as the baseline rule)
     part["PREV_LATE"] = (part["PREV_ARR_DELAY"] >= 15).astype(int)
 
 print(train[["HOUR", "PREV_ARR_DELAY", "HAS_PREV", "LATE"]].head(10))
@@ -52,7 +58,11 @@ print(train.groupby("AIRLINE", observed=True)["LATE"].mean().sort_values())
 
 features = ["HOUR", "HAS_PREV", "PREV_ARR_DELAY", "PREV_LATE", "AIRLINE"]
 
+# Gradient boosting can learn that the hour matters less once the plane is already late.
+# Logistic regression couldn't, and it lost to the rule.
 model = HistGradientBoostingClassifier(random_state=0, categorical_features="from_dtype")
+
+# Give the model the same number of warnings as the rule, so the comparison is fair
 model.fit(train[features], train["LATE"])
 
 test["CHANCE"] = model.predict_proba(test[features])[:, 1]
@@ -63,6 +73,8 @@ print("warnings each:", n)
 
 model_warned = test.nlargest(len(rule_warned), "CHANCE")
 
+# caught = share of all late flights we warned about (recall)
+# right = share of our warnings that were actually late (precision)
 def score(name, warned):
     caught = warned["LATE"].sum() / test["LATE"].sum()
     right = warned["LATE"].mean()
@@ -84,6 +96,7 @@ def describe(name, flights):
 describe("rule only", rule_only)
 describe("model only", model_only)
 
+# Compare the model's ranking with simply sorting by the previous flight's delay
 for k in [500, 1000, n, 4000]:
     score(f"top {k}", test.nlargest(k, "CHANCE"))
     score(f" sorted{k}", test.nlargest(k, "PREV_ARR_DELAY"))
