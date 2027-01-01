@@ -4,8 +4,8 @@
 /engine/         @szpakz
 /physics/        @DAN_GITHUB
 /ml/             @HariPatel13
-/platform/       @CHRIS_GITHUB
-/db/migrations/  @CHRIS_GITHUB
+/platform/       @Gimblee
+/db/migrations/  @Gimblee
 
 # Changing a shared contract needs everyone
-/docs/contracts.md  @HariPatel13 @szpakz @DAN_GITHUB @CHRIS_GITHUB
+/docs/contracts.md  @HariPatel13 @szpakz @DAN_GITHUB @Gimblee
