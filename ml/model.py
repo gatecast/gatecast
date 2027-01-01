@@ -29,6 +29,7 @@ print("after cleaning", df.shape)
 
 # CRS_DEP_TIME is the scheduled departure as HHMM, so 1430 // 100 gives hour 14
 df["HOUR"] = df["CRS_DEP_TIME"] // 100
+df["AIRLINE"] = df["OP_UNIQUE_CARRIER"].astype("category")
 
 df["FL_DATE"] = pd.to_datetime(df["FL_DATE"])
 df["MONTH"] = df["FL_DATE"].dt.month
@@ -48,20 +49,12 @@ for part in [train, test]:
 
 print(train[["HOUR", "PREV_ARR_DELAY", "HAS_PREV", "LATE"]].head(10))
 print("late in train:", train["LATE"].mean())
+print(train.groupby("AIRLINE", observed=True)["LATE"].mean().sort_values())
 
-features = ["HOUR", "HAS_PREV", "PREV_ARR_DELAY", "PREV_LATE"]
+features = ["HOUR", "HAS_PREV", "PREV_ARR_DELAY", "PREV_LATE", "AIRLINE"]
 
-model = HistGradientBoostingClassifier(random_state=0)
+model = HistGradientBoostingClassifier(random_state=0, categorical_features="from_dtype")
 model.fit(train[features], train["LATE"])
-
-examples = pd.DataFrame({
-    "HOUR": [18, 18],
-    "PREV_ARR_DELAY": [0, 60],
-    "HAS_PREV": [1, 1],
-    "PREV_LATE": [0, 1],
-})
-chances = model.predict_proba(examples[features])[:, 1]
-print("chance of leaving late:", chances)
 
 test["CHANCE"] = model.predict_proba(test[features])[:, 1]
 
